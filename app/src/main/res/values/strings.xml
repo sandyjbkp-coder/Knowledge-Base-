@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Knowledge Base</string>
+    <string name="app_subtitle">Local-First RAG &amp; Verified Citations</string>
+    <string name="sign_in_headline">Your Private Knowledge Vault</string>
+    <string name="sign_in_description">Index documents with local TF-IDF embeddings, search semantically, and ask Gemini with grounded citations.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_chat">Ask</string>
+    <string name="nav_documents">Documents</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_new_thread">New thread</string>
+    <string name="action_upload_file">Upload file</string>
+    <string name="action_add_note">Write note</string>
+    <string name="action_send">Send</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="empty_documents_title">No indexed documents yet</string>
+    <string name="empty_documents_subtitle">Upload a .txt, .md, .csv, or .json file, or write a knowledge note to build your local TF-IDF index.</string>
+    <string name="empty_chat_title">Ask your knowledge base</string>
+    <string name="empty_chat_subtitle">Questions are grounded in your indexed chunks. When no chunk passes the similarity threshold, the assistant reports \"verified source available nahi\".</string>
+    <string name="empty_search_title">Semantic TF-IDF Search</string>
+    <string name="empty_search_subtitle">Enter a query to inspect chunk cosine similarity scores before asking Gemini.</string>
+    <string name="unverified_rag_response">verified source available nahi</string>
+    <string name="rag_threshold_label">Similarity Threshold</string>
+    <string name="rag_top_k_label">Top-K Chunks</string>
+    <string name="fastapi_url_label">FastAPI Backend URL (Optional)</string>
+    <string name="fastapi_test_health">Test /health</string>
+    <string name="cd_hero_banner">Knowledge Base geometric illustration</string>
+    <string name="cd_send_message">Send question</string>
+    <string name="cd_upload_document">Upload document</string>
+    <string name="cd_threads_drawer">Open conversation threads</string>
+    <string name="cd_citation_source">View source excerpt</string>
+</resources>

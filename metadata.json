@@ -1,0 +1,6 @@
+{
+  "name": "Knowledge Base",
+  "description": "Local-first RAG knowledge base app with document indexing, semantic search, citations, and Gemini-powered Q&A.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

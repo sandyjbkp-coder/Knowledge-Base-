@@ -1,0 +1,185 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() >= 1 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidKnowledgeDocument(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80 &&
+             data.contentPreview is string && data.contentPreview.size() <= 500 &&
+             data.rawContent is string && data.rawContent.size() >= 1 && data.rawContent.size() <= 200000 &&
+             data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 500 &&
+             data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 100000 &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 5000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDocumentChunk(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidId(data.documentId) &&
+             data.documentTitle is string && data.documentTitle.size() >= 1 && data.documentTitle.size() <= 160 &&
+             data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 500 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+             data.tokenCount is int && data.tokenCount >= 0 && data.tokenCount <= 2000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidChatThread(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidId(data.threadId) &&
+             data.role is string && data.role in ['user', 'assistant'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 30000 &&
+             data.verified is bool &&
+             data.sources is list && data.sources.size() <= 10 &&
+             (data.sources.size() == 0 || data.sources[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/documents/{docId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(docId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'fileName', 'mimeType', 'contentPreview',
+                         'rawContent', 'chunkCount', 'wordCount', 'fileSizeBytes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'fileName', 'mimeType', 'contentPreview',
+                         'rawContent', 'chunkCount', 'wordCount', 'fileSizeBytes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidKnowledgeDocument(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       isValidKnowledgeDocument(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().fileName == existing().fileName &&
+                       incoming().mimeType == existing().mimeType &&
+                       incoming().fileSizeBytes == existing().fileSizeBytes &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'contentPreview', 'rawContent', 'chunkCount', 'wordCount', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/chunks/{chunkId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(chunkId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(chunkId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'documentId', 'documentTitle', 'chunkIndex',
+                         'content', 'tokenCount', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'documentId', 'documentTitle', 'chunkIndex',
+                         'content', 'tokenCount', 'createdAt'
+                       ]) &&
+                       isValidDocumentChunk(incoming()) &&
+                       (
+                         exists(/databases/$(database)/documents/users/$(userId)/documents/$(incoming().documentId)) ||
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/documents/$(incoming().documentId))
+                       );
+
+      allow update: if false;
+    }
+
+    match /users/{userId}/threads/{threadId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(threadId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(threadId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'lastMessagePreview', 'messageCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'lastMessagePreview', 'messageCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidChatThread(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(threadId) &&
+                       isValidChatThread(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'lastMessagePreview', 'messageCount', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/threads/{threadId}/messages/{messageId} {
+      allow list: if isOwner(userId) && isValidId(threadId);
+      allow get, delete: if isOwner(userId) && isValidId(threadId) && isValidId(messageId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(threadId) &&
+                       isValidId(messageId) &&
+                       incoming().userId == userId &&
+                       incoming().threadId == threadId &&
+                       incoming().keys().hasAll([
+                         'userId', 'threadId', 'role', 'content', 'verified', 'sources', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'threadId', 'role', 'content', 'verified', 'sources', 'createdAt'
+                       ]) &&
+                       isValidChatMessage(incoming()) &&
+                       (
+                         exists(/databases/$(database)/documents/users/$(userId)/threads/$(threadId)) ||
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/threads/$(threadId))
+                       );
+
+      allow update: if false;
+    }
+  }
+}

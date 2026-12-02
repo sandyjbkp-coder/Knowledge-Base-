@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "KnowledgeDocument": {
+      "title": "KnowledgeDocument",
+      "description": "An uploaded or authored document indexed into the user's RAG knowledge base. Clients must submit FieldValue.serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable document title (1..160 chars)."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original filename (1..160 chars)."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the uploaded or authored document (1..80 chars)."
+        },
+        "contentPreview": {
+          "type": "string",
+          "description": "Short excerpt preview (0..500 chars)."
+        },
+        "rawContent": {
+          "type": "string",
+          "description": "Full UTF-8 text content of the document (1..200000 chars)."
+        },
+        "chunkCount": {
+          "type": "integer",
+          "description": "Number of indexed chunks belonging to this document."
+        },
+        "wordCount": {
+          "type": "integer",
+          "description": "Total word count of the document."
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "Document size in bytes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when indexed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "fileName",
+        "mimeType",
+        "contentPreview",
+        "rawContent",
+        "chunkCount",
+        "wordCount",
+        "fileSizeBytes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentChunk": {
+      "title": "DocumentChunk",
+      "description": "A text chunk derived from a KnowledgeDocument for local TF-IDF semantic retrieval. Clients must submit FieldValue.serverTimestamp() for createdAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Parent KnowledgeDocument ID."
+        },
+        "documentTitle": {
+          "type": "string",
+          "description": "Denormalized title of the parent document."
+        },
+        "chunkIndex": {
+          "type": "integer",
+          "description": "Zero-based ordinal index of this chunk within the document."
+        },
+        "content": {
+          "type": "string",
+          "description": "Chunk text body (1..4000 chars)."
+        },
+        "tokenCount": {
+          "type": "integer",
+          "description": "Token count in this chunk."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        }
+      },
+      "required": [
+        "userId",
+        "documentId",
+        "documentTitle",
+        "chunkIndex",
+        "content",
+        "tokenCount",
+        "createdAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "A RAG conversation thread belonging to a user. Clients must submit FieldValue.serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Thread title (1..160 chars)."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Preview of the most recent message (0..300 chars)."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of messages in this thread."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "lastMessagePreview",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "An immutable user or assistant message inside a ChatThread with optional verified citations. Clients must submit FieldValue.serverTimestamp() for createdAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "threadId": {
+          "type": "string",
+          "description": "Parent ChatThread ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Message author role."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message body (1..30000 chars)."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "True when grounded in verified document citations above threshold."
+        },
+        "sources": {
+          "type": "array",
+          "description": "Bounded list (<= 10) of cited source chunks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        }
+      },
+      "required": [
+        "userId",
+        "threadId",
+        "role",
+        "content",
+        "verified",
+        "sources",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/documents/{docId}": {
+      "schema": {
+        "$ref": "#/entities/KnowledgeDocument"
+      },
+      "description": "User-owned indexed knowledge documents."
+    },
+    "/users/{userId}/chunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/DocumentChunk"
+      },
+      "description": "User-owned document chunks used for local TF-IDF semantic search and RAG grounding."
+    },
+    "/users/{userId}/threads/{threadId}": {
+      "schema": {
+        "$ref": "#/entities/ChatThread"
+      },
+      "description": "User-owned RAG chat threads."
+    },
+    "/users/{userId}/threads/{threadId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ChatMessage"
+      },
+      "description": "Immutable chat messages with verified source citations inside a thread."
+    }
+  }
+}
